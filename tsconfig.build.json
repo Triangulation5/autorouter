@@ -1,24 +1,12 @@
 {
+  "extends": "./tsconfig.json",
   "compilerOptions": {
-    "target": "ES2022",
-    "module": "NodeNext",
-    "moduleResolution": "NodeNext",
-    "lib": ["ES2022"],
-    "declaration": true,
+    "noEmit": false,
     "outDir": "dist",
     "rootDir": "src",
-    "strict": true,
-    "skipLibCheck": true,
-    "types": ["node"],
-    "forceConsistentCasingInFileNames": true,
+    "declaration": true,
     "rewriteRelativeImportExtensions": true
   },
-  "include": [
-    "src/ask.ts",
-    "src/cli.ts",
-    "src/core.ts",
-    "src/pool.ts",
-    "src/providers.ts",
-    "src/router.ts"
-  ]
+  "include": [],
+  "files": ["src/core.ts", "src/cli.ts"]
 }

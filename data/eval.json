@@ -1,0 +1,358 @@
+{
+  "generated": "2026-12-13T17:03:20Z",
+  "models": {
+    "google/gemini-3.5-flash-lite": {
+      "at": "2026-12-13T17:03:20Z",
+      "passed": 3,
+      "tasks": {
+        "bugfix": {
+          "detail": "OK",
+          "pass": true,
+          "requests": 9,
+          "secs": 78.4
+        },
+        "logs": {
+          "detail": "got='search' want='search'",
+          "pass": true,
+          "requests": 5,
+          "secs": 5.1
+        },
+        "refactor": {
+          "detail": "out='TOTAL 97.20' sig='KEYWORD_ONLY' leftover=False",
+          "pass": true,
+          "requests": 28,
+          "secs": 127.5
+        }
+      },
+      "total": 3
+    },
+    "google/gemini-3.6-flash": {
+      "at": "2026-12-06T11:16:47Z",
+      "passed": 0,
+      "tasks": {
+        "bugfix": {
+          "detail": "FAILED (failures=6)",
+          "pass": false,
+          "requests": 26,
+          "secs": 338.3
+        },
+        "logs": {
+          "detail": "got='' want='search'",
+          "pass": false,
+          "requests": 22,
+          "secs": 214.2
+        },
+        "refactor": {
+          "detail": "out='TOTAL 108.00' sig='' leftover=True",
+          "pass": false,
+          "requests": 22,
+          "secs": 420.1
+        }
+      },
+      "total": 3
+    },
+    "google/gemini-3.8-flash": {
+      "at": "2026-10-18T07:37:32Z",
+      "passed": 1,
+      "tasks": {
+        "bugfix": {
+          "detail": "OK",
+          "pass": true,
+          "requests": 12,
+          "secs": 95.0
+        },
+        "refactor": {
+          "detail": "out='' sig='KEYWORD_ONLY' leftover=True",
+          "pass": false,
+          "requests": 33,
+          "secs": 195.4
+        }
+      },
+      "total": 2
+    },
+    "kilo/cohere/north-mini-code:free": {
+      "at": "2026-11-01T10:00:20Z",
+      "passed": 1,
+      "tasks": {
+        "bugfix": {
+          "detail": "OK",
+          "pass": true,
+          "requests": 8,
+          "secs": 27.4
+        },
+        "logs": {
+          "detail": "got='' want='search'",
+          "pass": false,
+          "requests": 7,
+          "secs": 12.6
+        },
+        "refactor": {
+          "detail": "out='TOTAL 97.20' sig='POSITIONAL_OR_KEYWORD' leftover=False",
+          "pass": false,
+          "requests": 36,
+          "secs": 141.4
+        }
+      },
+      "total": 3
+    },
+    "kilo/kilo-auto/free": {
+      "at": "2026-12-06T11:16:47Z",
+      "passed": 3,
+      "tasks": {
+        "bugfix": {
+          "detail": "OK",
+          "pass": true,
+          "requests": 5,
+          "secs": 15.3
+        },
+        "logs": {
+          "detail": "got='search' want='search'",
+          "pass": true,
+          "requests": 7,
+          "secs": 7.5
+        },
+        "refactor": {
+          "detail": "out='TOTAL 97.20' sig='KEYWORD_ONLY' leftover=False",
+          "pass": true,
+          "requests": 6,
+          "secs": 10.5
+        }
+      },
+      "total": 3
+    },
+    "kilo/nvidia/nemotron-3-ultra-550b-a55b:free": {
+      "at": "2026-12-13T17:03:20Z",
+      "passed": 1,
+      "tasks": {
+        "bugfix": {
+          "detail": "OK",
+          "pass": true,
+          "requests": 27,
+          "secs": 222.1
+        },
+        "logs": {
+          "detail": "got='' want='search'",
+          "pass": false,
+          "requests": 22,
+          "secs": 119.9
+        },
+        "refactor": {
+          "detail": "out='TOTAL 108.00' sig='' leftover=True",
+          "pass": false,
+          "requests": 22,
+          "secs": 117.2
+        }
+      },
+      "total": 3
+    },
+    "kilo/nvidia/nemotron-3.5-lightning:free": {
+      "at": "2026-11-08T09:45:59Z",
+      "passed": 2,
+      "tasks": {
+        "bugfix": {
+          "detail": "OK",
+          "pass": true,
+          "requests": 7,
+          "secs": 83.7
+        },
+        "logs": {
+          "detail": "got='' want='search'",
+          "pass": false,
+          "requests": 13,
+          "secs": 21.5
+        },
+        "refactor": {
+          "detail": "out='TOTAL 97.20' sig='KEYWORD_ONLY' leftover=False",
+          "pass": true,
+          "requests": 9,
+          "secs": 23.6
+        }
+      },
+      "total": 3
+    },
+    "kilo/openrouter/free": {
+      "at": "2026-11-15T10:13:36Z",
+      "passed": 2,
+      "tasks": {
+        "bugfix": {
+          "detail": "OK",
+          "pass": true,
+          "requests": 12,
+          "secs": 86.4
+        },
+        "logs": {
+          "detail": "got='' want='search'",
+          "pass": false,
+          "requests": 7,
+          "secs": 30.9
+        },
+        "refactor": {
+          "detail": "out='TOTAL 97.20' sig='KEYWORD_ONLY' leftover=False",
+          "pass": true,
+          "requests": 5,
+          "secs": 25.3
+        }
+      },
+      "total": 3
+    },
+    "kilo/poolside/laguna-s-2.1:free": {
+      "at": "2026-10-25T08:05:35Z",
+      "passed": 3,
+      "tasks": {
+        "bugfix": {
+          "detail": "OK",
+          "pass": true,
+          "requests": 6,
+          "secs": 59.0
+        },
+        "logs": {
+          "detail": "got='search' want='search'",
+          "pass": true,
+          "requests": 8,
+          "secs": 78.9
+        },
+        "refactor": {
+          "detail": "out='TOTAL 97.20' sig='KEYWORD_ONLY' leftover=False",
+          "pass": true,
+          "requests": 6,
+          "secs": 46.0
+        }
+      },
+      "total": 3
+    },
+    "nvidia/nvidia/nemotron-3-ultra-550b-a55b": {
+      "at": "2026-12-13T17:03:20Z",
+      "passed": 3,
+      "tasks": {
+        "bugfix": {
+          "detail": "OK",
+          "pass": true,
+          "requests": 7,
+          "secs": 54.6
+        },
+        "logs": {
+          "detail": "got='search' want='search'",
+          "pass": true,
+          "requests": 5,
+          "secs": 13.0
+        },
+        "refactor": {
+          "detail": "out='TOTAL 97.20' sig='KEYWORD_ONLY' leftover=False",
+          "pass": true,
+          "requests": 7,
+          "secs": 75.2
+        }
+      },
+      "total": 3
+    },
+    "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b": {
+      "at": "2026-11-29T11:22:12Z",
+      "passed": 2,
+      "tasks": {
+        "bugfix": {
+          "detail": "OK",
+          "pass": true,
+          "requests": 7,
+          "secs": 35.9
+        },
+        "logs": {
+          "detail": "got='' want='search'",
+          "pass": false,
+          "requests": 10,
+          "secs": 14.0
+        },
+        "refactor": {
+          "detail": "out='TOTAL 97.20' sig='KEYWORD_ONLY' leftover=False",
+          "pass": true,
+          "requests": 10,
+          "secs": 27.0
+        }
+      },
+      "total": 3
+    },
+    "nvidia/z-ai/glm-5.3": {
+      "at": "2026-10-18T07:37:32Z",
+      "passed": 1,
+      "tasks": {
+        "logs": {
+          "detail": "got='search' want='search'",
+          "pass": true,
+          "requests": 6,
+          "secs": 37.2
+        },
+        "refactor": {
+          "detail": "out='TOTAL 108.00' sig='' leftover=True",
+          "pass": false,
+          "requests": 22,
+          "secs": 92.5
+        }
+      },
+      "total": 2
+    },
+    "ovh/DeepSeek-V4.1-Flash-1017": {
+      "at": "2026-12-13T17:03:20Z",
+      "passed": 0,
+      "tasks": {
+        "bugfix": {
+          "detail": "FAILED (failures=6)",
+          "pass": false,
+          "requests": 22,
+          "secs": 256.3
+        }
+      },
+      "total": 1
+    },
+    "ovh/Qwen3.5-397B-A17B": {
+      "at": "2026-12-13T17:03:20Z",
+      "passed": 0,
+      "tasks": {
+        "bugfix": {
+          "detail": "FAILED (failures=6)",
+          "pass": false,
+          "requests": 22,
+          "secs": 256.3
+        }
+      },
+      "total": 1
+    },
+    "ovh/Qwen3.6-27B": {
+      "at": "2026-12-13T17:03:20Z",
+      "passed": 0,
+      "tasks": {
+        "bugfix": {
+          "detail": "FAILED (failures=6)",
+          "pass": false,
+          "requests": 22,
+          "secs": 254.0
+        }
+      },
+      "total": 1
+    },
+    "ovh/Qwen3.8-27B": {
+      "at": "2026-12-13T17:03:20Z",
+      "passed": 0,
+      "tasks": {
+        "bugfix": {
+          "detail": "FAILED (failures=6)",
+          "pass": false,
+          "requests": 22,
+          "secs": 256.3
+        }
+      },
+      "total": 1
+    },
+    "ovh/gpt-oss-120b": {
+      "at": "2026-12-13T17:03:20Z",
+      "passed": 0,
+      "tasks": {
+        "bugfix": {
+          "detail": "FAILED (failures=6)",
+          "pass": false,
+          "requests": 22,
+          "secs": 254.2
+        }
+      },
+      "total": 1
+    }
+  }
+}

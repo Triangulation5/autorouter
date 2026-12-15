@@ -82,7 +82,7 @@ pi's "Working..." line is left plain; when a model fails and the request is rero
 
 The shipped `pool.json` is the bundled pool. Installed copies can also download a newer pool nightly from GitHub, cached in `~/.pi/agent/autorouter/pool-cache.json`.
 
-> TODO (one-time, when you create your repo): `REMOTE_URL` in `src/pool.ts` currently points at the placeholder `https://raw.githubusercontent.com/Triangulation5/autorouter/main/pool.json`. Change the owner/repo there if yours differs (and make sure your repo's default branch publishes `pool.json` at its root). Until then downloads fail harmlessly, are retried at most hourly, and the bundled pool is used.
+`REMOTE_URL` in `src/pool.ts` points at upstream's nightly pool (`itsgg/vazhi`), because this fork carries no nightly regeneration of its own; the shipped `pool.json` is the bundled fallback. Point it at your own repo if you restore nightly regeneration there (your repo's default branch must publish `pool.json` at its root).
 
 ## Configuration
 

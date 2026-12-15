@@ -5,7 +5,7 @@
 import { linkSync, mkdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 export const SECOND = 1000;
-export const MINUTE = 30 * SECOND;
+export const MINUTE = 60 * SECOND;
 export const HOUR = 60 * MINUTE;
 /** A first token later than this marks a model slow; free queues swing from 2 s to over 30 s. */
 export const SLOW_START = 15 * SECOND;

@@ -1,5 +1,5 @@
 import { type PoolEntry } from "./router.ts";
-export declare const REMOTE_URL = "https://raw.githubusercontent.com/Triangulation5/autorouter/main/pool.json";
+export declare const REMOTE_URL = "https://raw.githubusercontent.com/itsgg/vazhi/main/pool.json";
 export interface ModelMeta {
     id: string;
     name: string;

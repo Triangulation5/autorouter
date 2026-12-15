@@ -19,9 +19,10 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { allowedInRemotePool, OWN_PROVIDERS } from "./providers.js";
 import { HOUR } from "./router.js";
-// TODO: point this at your own repo's pool.json once it exists (see README). Until then
-// downloads fail harmlessly and the bundled pool.json is used.
-export const REMOTE_URL = "https://raw.githubusercontent.com/Triangulation5/autorouter/main/pool.json";
+// This fork has no nightly pool regeneration of its own (upstream's scripts/workflows were not
+// carried over), so downloads come from upstream's nightly pool; this repo's own pool.json is
+// only the bundled fallback. Point this at your own repo once you restore nightly regeneration.
+export const REMOTE_URL = "https://raw.githubusercontent.com/itsgg/vazhi/main/pool.json";
 const REFRESH_EVERY = 12 * HOUR;
 /** After a failed download: one network blip should not hold back tonight's pool for 12 hours. */
 const RETRY_AFTER = HOUR;

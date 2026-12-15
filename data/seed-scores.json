@@ -1,0 +1,29 @@
+{
+  "_comment": "Manual quality scores on the Artificial Analysis coding-index scale, keyed by model family (scripts/rank.ts family()). Used only where the AA API gives no coding index for a model. Set from the 2026-10-11 review (independent agentic-coding benchmarks and a live pi eval), then multiplied by 1.7, the median ratio of AA's coding index to these seeds across the 14 families both covered on 2026-10-11, so seeded and AA-scored models compare fairly. Higher is better. Exception: laguna-s-2-1 is held at 45, below measured models, since its only scores are Poolside's own and it often hit upstream rate limits on Kilo (2026-10-11).",
+  "scores": {
+    "glm-5-3": 85,
+    "gemini-3-8-flash": 82,
+    "kimi-k-3": 80,
+    "glm-5-3-flash": 78,
+    "qwen-3-8-27b": 71,
+    "nemotron-3-ultra": 68,
+    "deepseek-v-4-1-flash": 68,
+    "deepseek-v-4-pro": 65,
+    "laguna-s-2-1": 45,
+    "qwen-3-5": 56,
+    "qwen-3-6-27b": 54,
+    "gemini-3-6-flash": 51,
+    "deepseek-v-4-flash": 51,
+    "nemotron-3-super": 48,
+    "gemini-3-5-flash-lite": 37,
+    "gpt-oss-120b": 37,
+    "gemma-4-31b": 34,
+    "north-mini-code": 34,
+    "glm-4-7-flash": 31,
+    "nemotron-3-5-lightning": 26,
+    "minimax-m-3": 26,
+    "free": 26,
+    "gpt-oss-20b": 20,
+    "mistral-medium-3-5": 17
+  }
+}

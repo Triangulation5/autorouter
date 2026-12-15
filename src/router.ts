@@ -6,7 +6,7 @@ import { linkSync, mkdirSync, readFileSync, renameSync, statSync, unlinkSync, wr
 import { join } from "node:path";
 
 export const SECOND = 1000;
-export const MINUTE = 30 * SECOND;
+export const MINUTE = 60 * SECOND;
 export const HOUR = 60 * MINUTE;
 
 export interface PoolEntry {

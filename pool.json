@@ -1,33 +1,12 @@
 {
   "version": 1,
-  "generated": "2026-11-20T08:43:35.041Z",
+  "generated": "2026-12-14T15:53:01.802Z",
   "sharedLimits": [
     "kilo",
     "llm7"
   ],
   "models": {
     "kilo": [
-      {
-        "id": "baidu/ernie-5.5-flash-preview:free",
-        "name": "Baidu: ERNIE-5.5-Flash-Preview (free) (Kilo)",
-        "reasoning": true,
-        "input": [
-          "text"
-        ],
-        "contextWindow": 1024000,
-        "maxTokens": 65536
-      },
-      {
-        "id": "inclusionai/ling-3.2-flash:free",
-        "name": "inclusionAI: Ling 3.2 Flash (free) (Kilo)",
-        "reasoning": true,
-        "input": [
-          "text",
-          "image"
-        ],
-        "contextWindow": 1048576,
-        "maxTokens": 65536
-      },
       {
         "id": "kilo-auto/free",
         "name": "Auto Free (Kilo)",
@@ -39,14 +18,15 @@
         "maxTokens": 32768
       },
       {
-        "id": "liquid/lfm-3-1.7b:free",
-        "name": "LiquidAI: LFM3-1.7B (free) (Kilo)",
+        "id": "meta/muse-ember-1.1:free",
+        "name": "Meta: Muse Ember 1.1 (free) (Kilo)",
         "reasoning": true,
         "input": [
-          "text"
+          "text",
+          "image"
         ],
-        "contextWindow": 262144,
-        "maxTokens": 8192
+        "contextWindow": 1048576,
+        "maxTokens": 65536
       },
       {
         "id": "nvidia/nemotron-3-ultra-550b-a55b:free",
@@ -80,35 +60,13 @@
         "maxTokens": 65536
       },
       {
-        "id": "openrouter/free",
-        "name": "OpenRouter Free Models Router (Kilo)",
-        "reasoning": true,
-        "input": [
-          "text",
-          "image"
-        ],
-        "contextWindow": 200000,
-        "maxTokens": 32768
-      },
-      {
-        "id": "particle-ai/particle-1:free",
-        "name": "Particle AI: Particle-1 (free) (Kilo)",
-        "reasoning": true,
-        "input": [
-          "text",
-          "image"
-        ],
-        "contextWindow": 1048576,
-        "maxTokens": 65536
-      },
-      {
-        "id": "recursive/flint-v1.0:free",
-        "name": "Recursive: Flint (free) (Kilo)",
-        "reasoning": true,
+        "id": "scaledown/toolcall:free",
+        "name": "ScaleDown: Toolcall (free) (Kilo)",
+        "reasoning": false,
         "input": [
           "text"
         ],
-        "contextWindow": 262144,
+        "contextWindow": 1000000,
         "maxTokens": 65536
       }
     ],
@@ -236,16 +194,6 @@
         "maxTokens": 32768
       },
       {
-        "id": "qwen3.6-35b-a3b",
-        "name": "qwen3.6-35b-a3b (OVH)",
-        "reasoning": true,
-        "input": [
-          "text"
-        ],
-        "contextWindow": 131072,
-        "maxTokens": 16384
-      },
-      {
         "id": "Qwen3.8-27B",
         "name": "Qwen3.8-27B (OVH)",
         "reasoning": true,
@@ -257,7 +205,19 @@
         "maxTokens": 32768
       }
     ],
-    "llm7": [],
+    "llm7": [
+      {
+        "id": "gemma4:31b",
+        "name": "gemma4:31b (LLM7)",
+        "reasoning": false,
+        "input": [
+          "text",
+          "image"
+        ],
+        "contextWindow": 256000,
+        "maxTokens": 32768
+      }
+    ],
     "ollama-cloud": [
       {
         "id": "gemma4:31b",
@@ -310,11 +270,6 @@
       "status": "ok"
     },
     {
-      "model": "kilo/nvidia/nemotron-3-ultra-550b-a55b:free",
-      "score": 64.6,
-      "status": "ok"
-    },
-    {
       "model": "ovh/Qwen3.8-27B",
       "rpm": 2,
       "score": 60.4,
@@ -325,6 +280,11 @@
       "rpm": 2,
       "score": 57.8,
       "status": "ok"
+    },
+    {
+      "model": "openrouter/z-ai/glm-5.3:free",
+      "score": 56.5,
+      "status": "unverified"
     },
     {
       "model": "ollama-cloud/nemotron-3-ultra",
@@ -338,20 +298,30 @@
       "status": "ok"
     },
     {
+      "model": "kilo/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "score": 47.4,
+      "status": "ok"
+    },
+    {
+      "model": "ovh/Qwen3.6-27B",
+      "rpm": 2,
+      "score": 45.9,
+      "status": "ok"
+    },
+    {
       "model": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
       "score": 45.2,
       "status": "unverified"
     },
     {
-      "model": "ovh/Qwen3.6-27B",
-      "rpm": 2,
-      "score": 39.8,
-      "status": "ok"
-    },
-    {
       "model": "ovh/gpt-oss-120b",
       "rpm": 2,
       "score": 31.5,
+      "status": "ok"
+    },
+    {
+      "model": "google/gemini-3.5-flash-lite",
+      "score": 29.6,
       "status": "ok"
     },
     {
@@ -375,6 +345,16 @@
       "status": "ok"
     },
     {
+      "model": "kilo/nvidia/nemotron-3.5-lightning:free",
+      "score": 24.7,
+      "status": "ok"
+    },
+    {
+      "model": "google/gemini-3.6-flash",
+      "score": 24.5,
+      "status": "ok"
+    },
+    {
       "model": "openrouter/google/gemma-4-31b-it:free",
       "score": 22.6,
       "status": "unverified"
@@ -385,23 +365,13 @@
       "status": "ok"
     },
     {
-      "model": "kilo/nvidia/nemotron-3.5-lightning:free",
-      "score": 21.4,
-      "status": "ok"
-    },
-    {
-      "model": "kilo/openrouter/free",
-      "score": 21.4,
-      "status": "ok"
-    },
-    {
       "model": "cloudflare-workers-ai/@cf/zai-org/glm-4.7-flash",
       "score": 20.6,
       "status": "unverified"
     },
     {
-      "model": "google/gemini-3.5-flash-lite",
-      "score": 17.8,
+      "model": "llm7/gemma4:31b",
+      "score": 20.4,
       "status": "ok"
     },
     {
@@ -416,6 +386,11 @@
     },
     {
       "model": "nvidia/minimaxai/minimax-m3.1-flash",
+      "score": 17,
+      "status": "ok"
+    },
+    {
+      "model": "nvidia/mistralai/mistral-large-4-1t-a52b",
       "score": 17,
       "status": "ok"
     },
@@ -435,23 +410,18 @@
       "status": "ok"
     },
     {
+      "model": "nvidia/thinkingmachines/inkling-2-mini",
+      "score": 17,
+      "status": "ok"
+    },
+    {
       "model": "ovh/gpt-oss-20b",
       "rpm": 2,
       "score": 17,
       "status": "ok"
     },
     {
-      "model": "kilo/baidu/ernie-5.5-flash-preview:free",
-      "score": 16.2,
-      "status": "ok"
-    },
-    {
-      "model": "kilo/inclusionai/ling-3.2-flash:free",
-      "score": 16.2,
-      "status": "ok"
-    },
-    {
-      "model": "kilo/liquid/lfm-3-1.7b:free",
+      "model": "kilo/meta/muse-ember-1.1:free",
       "score": 16.2,
       "status": "ok"
     },
@@ -461,12 +431,7 @@
       "status": "ok"
     },
     {
-      "model": "kilo/particle-ai/particle-1:free",
-      "score": 16.2,
-      "status": "ok"
-    },
-    {
-      "model": "kilo/recursive/flint-v1.0:free",
+      "model": "kilo/scaledown/toolcall:free",
       "score": 16.2,
       "status": "ok"
     },
@@ -511,22 +476,16 @@
       "rpm": 2,
       "score": 14.5,
       "status": "ok"
-    },
-    {
-      "model": "ovh/qwen3.6-35b-a3b",
-      "rpm": 2,
-      "score": 14.5,
-      "status": "ok"
     }
   ],
   "fast": [
     {
-      "model": "groq/qwen/qwen3.8-27b",
-      "effort": "none"
-    },
-    {
       "model": "groq/openai/gpt-oss-120b",
       "effort": "low"
+    },
+    {
+      "model": "groq/qwen/qwen3.8-27b",
+      "effort": "none"
     },
     {
       "model": "groq/openai/gpt-oss-20b",
