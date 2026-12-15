@@ -7,6 +7,7 @@ import { join } from "node:path";
 export const SECOND = 1000;
 export const MINUTE = 60 * SECOND;
 export const HOUR = 60 * MINUTE;
+export const DAY = 24 * HOUR;
 /** A first token later than this marks a model slow; free queues swing from 2 s to over 30 s. */
 export const SLOW_START = 15 * SECOND;
 /** How long a slow start keeps a model behind faster ones. */
@@ -22,7 +23,11 @@ const KINDS = [
     { kind: "denied", pattern: /\b403\b|forbidden|permission|not allowed|not available in your/i, base: HOUR, max: 6 * HOUR },
     { kind: "minute", pattern: /per.?min|\brpm\b|\btpm\b/i, base: MINUTE, max: 30 * MINUTE },
     { kind: "hourly", pattern: /per.?hour|hourly|req\/hr|\brph\b/i, base: 15 * MINUTE, max: HOUR },
-    { kind: "daily", pattern: /per.?day|daily|\brpd\b|\btpd\b|weekly|monthly|session limit/i, base: HOUR, max: 6 * HOUR },
+    { kind: "daily", pattern: /per.?day|daily|\brpd\b|\btpd\b|session limit/i, base: HOUR, max: 6 * HOUR },
+    // Period limits (day/week/month) cool until the period resets, see periodResetMs; base/max are
+    // only the fallback when no reset can be derived.
+    { kind: "weekly", pattern: /per.?week|weekly|\brpw\b/i, base: HOUR, max: 7 * DAY },
+    { kind: "monthly", pattern: /per.?month|monthly|\bmpm\b/i, base: HOUR, max: 31 * DAY },
     { kind: "quota", pattern: /quota|exhausted|insufficient|billing|credit|usage limit|balance|payment required|\b402\b/i, base: HOUR, max: 6 * HOUR },
     {
         kind: "gone",
@@ -41,7 +46,7 @@ const KINDS = [
     { kind: "client", pattern: /\b(400|413|422)\b|bad request|invalid request|unprocessable|thought.?signature/i, base: 5 * MINUTE, max: 5 * MINUTE },
     { kind: "other", pattern: /[\s\S]*/, base: MINUTE, max: 30 * MINUTE },
 ];
-const SHARED_KINDS = new Set(["minute", "hourly", "daily", "quota", "rate"]);
+const SHARED_KINDS = new Set(["minute", "hourly", "daily", "weekly", "monthly", "quota", "rate"]);
 export function emptyState() {
     return { models: {}, providers: {}, lastLimit: {}, dispatched: {}, slow: {} };
 }
@@ -325,14 +330,38 @@ function extend(entries, key, now, until, failures, reason) {
     // Never shorten a cooldown another failure or process already set.
     entries[key] = num(existing?.until) > until ? { ...existing, failures, at: now } : { until, failures, reason, at: now };
 }
+/**
+ * Ms until a day/week/month limit resets: the next UTC boundary (midnight, Monday, the 1st).
+ * Providers' daily quotas overwhelmingly reset at UTC midnight, and a limit spent at 01:00 is
+ * spent until then, not for the backoff's hour. Undefined for limits with no period in the text.
+ */
+export function periodResetMs(kind, now) {
+    const d = new Date(now);
+    const at = (y, m, day) => Date.UTC(y, m, day);
+    let reset;
+    if (kind === "daily")
+        reset = at(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1);
+    else if (kind === "weekly")
+        reset = at(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + ((8 - d.getUTCDay()) % 7 || 7));
+    else if (kind === "monthly")
+        reset = at(d.getUTCFullYear(), d.getUTCMonth() + 1, 1);
+    else
+        return undefined;
+    // A few minutes' floor: a failure just before a boundary (or a provider on a local midnight)
+    // should not be retried again seconds later.
+    return Math.max(reset - now, 5 * MINUTE);
+}
 /** Cool a model down after a failure; returns the cooldown in ms. */
 export function penalize(state, key, text, now, sharedLimits = []) {
     const { provider } = splitKey(key);
     const rule = classify(text, provider);
     const failures = num(state.models[key]?.failures) + 1;
-    // A delay the provider states beats our guess: Gemini says "exhausted" for per-minute limits too.
+    // A delay the provider states beats our guess: Gemini says "exhausted" for per-minute limits too,
+    // and its per-day token bucket states a refill of minutes, not midnight. Failing that, a period
+    // limit cools until the period resets rather than for an hour at a time.
     const stated = parseRetryAfter(text);
-    const ms = stated !== undefined ? Math.max(stated, 5 * SECOND) : Math.min(rule.base * 2 ** (failures - 1), rule.max);
+    const reset = stated === undefined ? periodResetMs(rule.kind, now) : undefined;
+    const ms = stated !== undefined ? Math.max(stated, 5 * SECOND) : reset !== undefined ? reset : Math.min(rule.base * 2 ** (failures - 1), rule.max);
     const reason = `${rule.kind}: ${text.replace(/\s+/g, " ").slice(0, 160)}`;
     extend(state.models, key, now, now + ms, failures, reason);
     // A bad key fails every model of its provider.
@@ -446,5 +475,7 @@ export function formatDuration(ms) {
         return `${Math.ceil(ms / SECOND)}s`;
     if (ms < HOUR)
         return `${Math.ceil(ms / MINUTE)}m`;
-    return `${(ms / HOUR).toFixed(1)}h`;
+    if (ms < DAY)
+        return `${(ms / HOUR).toFixed(1)}h`;
+    return `${(ms / DAY).toFixed(1)}d`;
 }

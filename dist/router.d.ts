@@ -1,6 +1,7 @@
 export declare const SECOND = 1000;
 export declare const MINUTE: number;
 export declare const HOUR: number;
+export declare const DAY: number;
 export interface PoolEntry {
     /** provider/model-id, as pi's model registry names it. */
     model: string;
@@ -34,7 +35,7 @@ export interface State {
 export declare const SLOW_START: number;
 /** How long a slow start keeps a model behind faster ones. */
 export declare const SLOW_FOR: number;
-export type Kind = "auth" | "denied" | "minute" | "hourly" | "daily" | "quota" | "gone" | "slow" | "rate" | "client" | "other";
+export type Kind = "auth" | "denied" | "minute" | "hourly" | "daily" | "weekly" | "monthly" | "quota" | "gone" | "slow" | "rate" | "client" | "other";
 /** First match wins. base doubles with each consecutive failure, up to max. */
 declare const KINDS: {
     kind: Kind;
@@ -109,6 +110,12 @@ export declare function parseRetryAfter(text: string): number | undefined;
  * NVIDIA; another provider's 504 may be a passing gateway blip.
  */
 export declare function classify(text: string, provider?: string): (typeof KINDS)[number];
+/**
+ * Ms until a day/week/month limit resets: the next UTC boundary (midnight, Monday, the 1st).
+ * Providers' daily quotas overwhelmingly reset at UTC midnight, and a limit spent at 01:00 is
+ * spent until then, not for the backoff's hour. Undefined for limits with no period in the text.
+ */
+export declare function periodResetMs(kind: Kind, now: number): number | undefined;
 /** Cool a model down after a failure; returns the cooldown in ms. */
 export declare function penalize(state: State, key: string, text: string, now: number, sharedLimits?: string[]): number;
 /**

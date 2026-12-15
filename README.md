@@ -72,7 +72,7 @@ From JavaScript, `import { ask } from "autorouter/core"` does the same.
 
 autorouter tries the pool in order and skips models that are cooling down. Within one turn it stays on the same model unless that model fails or is slow.
 
-A failed model cools down for as long as the provider asks. Otherwise the error decides: 30 seconds for a rate limit, 15 minutes for a hang, an hour for a spent daily quota, 6 hours for a rejected key. Repeat failures double the time.
+A failed model cools down for as long as the provider asks. Otherwise the error decides: 30 seconds for a rate limit, 15 minutes for a hang, 6 hours for a rejected key, and repeat failures double the time. A spent day, week or month limit ("free-models-per-day", a weekly or monthly quota) cools the model until the period resets at UTC midnight, Monday, or the 1st of the month, so a model whose daily quota is gone is not asked again that day.
 
 NVIDIA's free tier can hold a request for up to an hour when it has no capacity. While autorouter routes, it asks NVIDIA to give up after 5 seconds, so the request moves on in about 7. A model that takes more than 15 seconds to start answering goes behind faster models for 10 minutes.
 

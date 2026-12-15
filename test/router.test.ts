@@ -12,6 +12,7 @@ import {
 	classify,
 	clientReroute,
 	coolingReason,
+	DAY,
 	emptyState,
 	HOUR,
 	MINUTE,
@@ -19,6 +20,7 @@ import {
 	noteStart,
 	parseRetryAfter,
 	penalize,
+	periodResetMs,
 	pickWithin,
 	recover,
 	reserve,
@@ -81,6 +83,9 @@ test("classify puts each error in the right kind", () => {
 		["402 Payment Required", "quota"],
 		['400 {"error":{"message":"Provider returned error"}}', "client"],
 		["Daily token quota exceeded", "daily"],
+		['429: {"message":"Rate limit exceeded: free-models-per-day"}', "daily"],
+		["weekly usage limit reached", "weekly"],
+		["monthly quota exhausted", "monthly"],
 		["429 Too Many Requests", "rate"],
 		["Request timed out.", "slow"],
 	];
@@ -154,7 +159,32 @@ test("penalize never shortens a cooldown", () => {
 	const s = emptyState();
 	penalize(s, "google/a", "Daily limit reached", 0);
 	penalize(s, "google/a", "429 Too Many Requests", 0);
-	assert.equal(s.models["google/a"].until, HOUR);
+	assert.equal(s.models["google/a"].until, DAY, "a daily limit from the epoch cools to the first UTC midnight, a day later");
+});
+
+test("period limits cool until the period resets, not for an hour at a time", () => {
+	const wed = Date.UTC(2026, 0, 14, 10); // Wednesday 2026-01-14 10:00 UTC
+	assert.equal(periodResetMs("daily", wed), 14 * HOUR);
+	assert.equal(periodResetMs("weekly", wed), 5 * DAY - 10 * HOUR, "until Monday 00:00 UTC");
+	assert.equal(periodResetMs("monthly", wed), 17 * DAY + 14 * HOUR, "until 1 Feb 00:00 UTC");
+	assert.equal(periodResetMs("daily", Date.UTC(2026, 0, 14, 23, 59, 30)), 5 * MINUTE, "floored, never seconds");
+	assert.equal(periodResetMs("rate", wed), undefined);
+
+	const s = emptyState();
+	assert.equal(penalize(s, "openrouter/x:free", '429: {"message":"Rate limit exceeded: free-models-per-day"}', wed), 14 * HOUR);
+	assert.equal(s.models["openrouter/x:free"].until, Date.UTC(2026, 0, 15));
+	assert.equal(penalize(emptyState(), "x/y", "weekly usage limit reached", wed), 5 * DAY - 10 * HOUR);
+	assert.equal(penalize(emptyState(), "x/y", "monthly quota exhausted", wed), 17 * DAY + 14 * HOUR);
+});
+
+test("a stated refill still beats the period reset, and a periodless quota keeps its backoff", () => {
+	const now = Date.UTC(2026, 0, 14, 10);
+	assert.equal(
+		penalize(emptyState(), "google/g", "Rate limit reached on tokens per day (TPD): Please try again in 7m12.5s.", now),
+		432_500,
+		"Google states a token refill in minutes; cooling to midnight would waste the model",
+	);
+	assert.equal(penalize(emptyState(), "x/y", "402 Payment Required", now), HOUR);
 });
 
 test("a stated delay beats the backoff guess", () => {
