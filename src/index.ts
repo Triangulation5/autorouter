@@ -1,0 +1,385 @@
+/**
+ * autorouter: the virtual model autorouter/auto sends each request to the best free model that is up, and
+ * reroutes when a provider rate-limits, runs out of quota, hangs or fails.
+ *
+ * Pi retries rate limits and 5xx on its own and calls route() with reason "retry", which then
+ * skips the model that failed. Quota, auth and 404 errors are not retryable for pi, so the
+ * message_end handler tags them as unavailable, which makes pi retry and lets route() move on.
+ */
+import { join } from "node:path";
+import type { Api, AssistantMessage, Model } from "@earendil-works/pi-ai";
+import { isContextOverflow, isRetryableAssistantError } from "@earendil-works/pi-ai/compat";
+import { getAgentDir, type ExtensionAPI, type ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { bundledPool, loadPool, refreshDue, refreshRemote, type PoolFile } from "./pool.ts";
+import { ANONYMOUS_KEY, NVCF_POLL_SECONDS, OWN_PROVIDERS } from "./providers.ts";
+import {
+	choose,
+	classify,
+	clientReroute,
+	coolingReason,
+	emptyState,
+	formatDuration,
+	isGemini3,
+	keyOf,
+	noteStart,
+	penalize,
+	pickWithin,
+	readyAt,
+	recover,
+	reserve,
+	SECOND,
+	signatureConstraint,
+	splitKey,
+	Store,
+	type SignatureConstraint,
+	type Kind,
+	type PoolEntry,
+} from "./router.ts";
+
+const PROVIDER = "autorouter";
+const ID = "auto";
+const MARKER = "[autorouter: service unavailable, rerouting]";
+/**
+ * When every model is cooling, route() waits this long in total for the first to free up. Over a
+ * minute, so a model paced by its rpm cap (OVH: 2 a minute) always gets its next slot.
+ */
+const MAX_WAIT = 65 * SECOND;
+
+/**
+ * Strip non-retryable quota/billing phrases from an error string so pi's
+ * isRetryableAssistantError classifier will consider the tagged message retryable.
+ */
+function sanitizeQuotaWords(text: string): string {
+	return text
+		.replace(/insufficient_quota|quota exceeded|out of budget|billing|GoUsageLimitError|FreeUsageLimitError|Monthly usage limit reached|available balance|subscription_sharing_usage_limit_exceeded/gi, "quota/limit")
+		.replace(/\s+/g, " ")
+		.trim();
+}
+
+function valueToText(value: unknown): string | undefined {
+	if (typeof value === "string") return value;
+	return JSON.stringify(value);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+	return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function extractMessageText(parsed: unknown): string | undefined {
+	if (!isRecord(parsed)) return undefined;
+
+	if (isRecord(parsed.error) && "message" in parsed.error) {
+		const inner = parsed.error.message;
+		if (inner === "") {
+			// fall through to top-level message or raw body
+		} else if (typeof inner === "string") {
+			try {
+				const innerParsed = JSON.parse(inner);
+				const nested = extractMessageText(innerParsed);
+				if (nested !== undefined) return nested;
+			} catch {}
+			return inner;
+		} else {
+			return valueToText(inner);
+		}
+	}
+
+	if ("message" in parsed) {
+		const top = parsed.message;
+		if (top === "") return undefined;
+		return valueToText(top);
+	}
+	return undefined;
+}
+
+/**
+ * Normalize a raw provider error message into a clean one-liner for display.
+ */
+export function summarizeError(raw: string, key: string): string {
+	const normalizedRaw = raw.replace(/\s+/g, " ").trim();
+	let text = normalizedRaw;
+	try {
+		const parsed = JSON.parse(normalizedRaw);
+		const extracted = extractMessageText(parsed);
+		if (extracted !== undefined) text = extracted;
+	} catch {}
+
+	text = sanitizeQuotaWords(text);
+
+	// If raw starts with an HTTP status code like "404", "503", "504", preserve it at the start
+	const statusMatch = raw.match(/^(\d{3})\b/);
+	if (statusMatch) {
+		const status = statusMatch[1];
+		const rest = text.startsWith(status) ? text.slice(status.length).trim() : text;
+		return `${status} (${key}): ${rest.slice(0, 80)}`.replace(/:\s*$/, "");
+	}
+
+	return `${key}: ${text.slice(0, 80)}`;
+}
+
+/**
+ * The replacement for a failed message with a clean error summary + marker so pi retries.
+ * Error details are suppressed; only the rerouting marker is kept so pi still retries.
+ * The cooling time is omitted from the error message to avoid UI clutter.
+ */
+export function retryable(message: AssistantMessage, key: string, kind: Kind, ms: number): AssistantMessage {
+	return { ...message, errorMessage: MARKER };
+}
+
+export { NVCF_POLL_SECONDS };
+
+/**
+ * Adjust request headers: drop the anonymous placeholder so keyless providers get no
+ * Authorization header (a real key stays), and, when autorouter is routing, shorten NVIDIA's poll
+ * window. A model the user picked directly has no fallback, so it keeps pi's long wait.
+ */
+export function adjustHeaders(headers: Record<string, string | null>, routing: boolean): void {
+	for (const name of Object.keys(headers)) {
+		const lower = name.toLowerCase();
+		if (lower === "authorization" && headers[name] === `Bearer ${ANONYMOUS_KEY}`) headers[name] = null;
+		if (routing && lower === "nvcf-poll-seconds" && headers[name] !== null) headers[name] = NVCF_POLL_SECONDS;
+	}
+}
+
+function registerProviders(pi: ExtensionAPI, pool: PoolFile): void {
+	for (const [id, provider] of Object.entries(OWN_PROVIDERS)) {
+		pi.registerProvider(id, {
+			name: provider.name,
+			baseUrl: provider.baseUrl,
+			api: "openai-completions",
+			...(provider.anonymous ? { apiKey: ANONYMOUS_KEY, authHeader: true } : {}),
+			models: (pool.models[id] ?? []).map((m) => ({
+				...m,
+				cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+				compat: provider.compat as Model<Api>["compat"],
+			})),
+		});
+	}
+}
+
+function credentialed(ctx: ExtensionContext, pool: PoolEntry[]): { entry: PoolEntry; model: Model<Api> }[] {
+	return pool.flatMap((entry) => {
+		const { provider, id } = splitKey(entry.model);
+		const model = ctx.modelRegistry.find(provider, id);
+		return model && ctx.modelRegistry.hasConfiguredAuth(model) ? [{ entry, model }] : [];
+	});
+}
+
+function eligibleForSignature(entries: PoolEntry[], constraint: SignatureConstraint): PoolEntry[] {
+	return entries.filter((e) => {
+		const { provider, id } = splitKey(e.model);
+		if (provider !== "google" || !isGemini3(id)) return true;
+		if (constraint.mode === "unrestricted") return true;
+		if (constraint.mode === "blocked") return false;
+		return e.model === constraint.model;
+	});
+}
+
+function sleep(ms: number, signal?: AbortSignal): Promise<void> {
+	return new Promise((resolve, reject) => {
+		if (signal?.aborted) return reject(new Error("autorouter: aborted"));
+		const timer = setTimeout(resolve, ms);
+		signal?.addEventListener(
+			"abort",
+			() => {
+				clearTimeout(timer);
+				reject(new Error("autorouter: aborted"));
+			},
+			{ once: true },
+		);
+	});
+}
+
+export default function (pi: ExtensionAPI) {
+	const dir = join(getAgentDir(), "autorouter");
+	const store = new Store(dir);
+	const bundled = bundledPool();
+	const current = () => loadPool(dir, bundled);
+	registerProviders(pi, current().pool);
+
+	// One pool per turn: a pool downloaded mid-turn takes effect at the next turn, so the models a
+	// turn routes between, and the providers registered for them, never change under it.
+	let turn = current();
+	let downloaded = false;
+	const startTurn = () => {
+		if (downloaded) {
+			downloaded = false;
+			registerProviders(pi, current().pool);
+		}
+		turn = current();
+	};
+
+	// Checked at every session start and every turn, so a session left open for days still picks up
+	// the nightly pool. In the background, and one download at a time in this process, forced or
+	// not; a fresh copy costs two small reads.
+	let downloading: Promise<boolean> | undefined;
+	const download = (force = false): Promise<boolean> => {
+		if (downloading) return force ? downloading.then(() => download(true)) : downloading;
+		if (!force && !refreshDue(dir)) return Promise.resolve(false);
+		downloading = refreshRemote(dir, { force })
+			.then((updated) => {
+				if (updated) downloaded = true;
+				return updated;
+			})
+			.catch(() => false)
+			.finally(() => {
+				downloading = undefined;
+			});
+		return downloading;
+	};
+
+	pi.registerVirtualModel({
+		provider: PROVIDER,
+		id: ID,
+		name: "autorouter: best free model that is up",
+		thinkingLevels: ["off", "low", "medium", "high"],
+		contextWindow: 128_000,
+		maxTokens: 32_768,
+		async route(request, ctx) {
+			if (request.reason === "user") {
+				startTurn();
+				void download();
+			}
+			const previous = request.reason === "continuation" && request.previous ? keyOf(request.previous.model) : undefined;
+			const failed = request.reason === "retry" && request.failed ? keyOf(request.failed.model) : undefined;
+			// Credentials are rechecked on every attempt; the pool stays the turn's.
+			let candidates: { entry: PoolEntry; model: Model<Api> }[] = [];
+			const constraint = signatureConstraint(request.messages);
+			const choice = await pickWithin(
+				() => {
+					candidates = credentialed(ctx, turn.pool.pool);
+					if (candidates.length === 0) throw new Error("autorouter: no pool model has credentials; run /autorouter to see the pool");
+					const entries = eligibleForSignature(
+						candidates.map((c) => c.entry),
+						constraint,
+					);
+					if (entries.length === 0) {
+						throw new Error(
+							"autorouter: no pool model matches Gemini thought-signature compatibility for this conversation; start a new session or add a non-Gemini-3 model to the pool",
+						);
+					}
+					return store.update((state) => {
+						const now = Date.now();
+						const c = choose(entries, state, now, previous, failed);
+						if (c.pick) reserve(state, c.pick, now);
+						return c;
+					});
+				},
+				MAX_WAIT,
+				(ms) => {
+					if (ctx.hasUI) ctx.ui.setWorkingMessage("Working...");
+					return sleep(ms, request.signal);
+				},
+			);
+			if (!choice.pick) {
+				throw new Error(
+					`autorouter: every model with a key is cooling down; the first back is ${choice.next.model}, ` +
+						`in ${formatDuration(choice.waitMs)}. Add keys with /login, or clear cooldowns with /autorouter reset.`,
+				);
+			}
+			const model = candidates.find((c) => c.entry === choice.pick)!.model;
+			// Say who is being asked meanwhile; the model name is not shown beside Working...
+			if (ctx.hasUI) {
+				if (request.reason === "retry" && request.failed) {
+					ctx.ui.notify(`Rerouted from ${request.failed.model.provider}/${request.failed.model.id} to ${model.provider}/${model.id}`, "info");
+				}
+				ctx.ui.setWorkingMessage("Working...");
+			}
+			return { model, thinkingLevel: request.thinkingLevel };
+		},
+	});
+
+	pi.on("session_start", () => {
+		startTurn();
+		void download();
+	});
+
+	// When each response's first delta arrived, keyed by its start time: time to first token.
+	const firstToken = new Map<number, number>();
+	const DELTAS = new Set(["text_delta", "thinking_delta", "toolcall_delta"]);
+	pi.on("message_update", (event) => {
+		const message = event.message;
+		// Start events carry no token; only a delta means the model has begun answering.
+		if (message.role !== "assistant" || !DELTAS.has(event.assistantMessageEvent?.type)) return;
+		if (!firstToken.has(message.timestamp)) firstToken.set(message.timestamp, Date.now());
+	});
+
+	let clientReroutes: number[] = [];
+	pi.on("message_end", (event, ctx) => {
+		const message = event.message;
+		if (message.role !== "assistant") return;
+		const firstAt = firstToken.get(message.timestamp);
+		firstToken.delete(message.timestamp);
+		if (message.stopReason === "aborted") return;
+		// With autorouter/auto selected, every physical response came from route(), even for a model a
+		// pool update has since removed, so no pool lookup here.
+		if (ctx.model?.provider !== PROVIDER || ctx.model?.id !== ID) return;
+		const key = `${message.provider}/${message.model}`;
+
+		if (message.stopReason !== "error") {
+			store.update((state) => {
+				recover(state, key, message.timestamp);
+				if (firstAt !== undefined) noteStart(state, key, firstAt - message.timestamp, Date.now());
+			});
+			return;
+		}
+		const physical = ctx.modelRegistry.find(message.provider, message.model);
+		if (isContextOverflow(message, physical?.contextWindow ?? 0)) return;
+
+		const text = message.errorMessage ?? "";
+		const rule = classify(text, message.provider);
+		if (rule.kind === "client") {
+			const next = clientReroute(clientReroutes, Date.now());
+			if (!next) return;
+			clientReroutes = next;
+		}
+		const ms = store.update((state) => penalize(state, key, text, Date.now(), turn.pool.sharedLimits));
+		const replacement = retryable(message, key, rule.kind, ms);
+		return replacement ? { message: replacement } : undefined;
+	});
+
+	pi.on("before_provider_headers", (event, ctx) =>
+		adjustHeaders(event.headers, ctx.model?.provider === PROVIDER && ctx.model?.id === ID),
+	);
+
+	pi.on("agent_end", (_event, ctx) => {
+		if (ctx.hasUI) ctx.ui.setWorkingMessage();
+	});
+
+	pi.registerCommand("autorouter", {
+		description: "Show the free model pool and cooldowns; /autorouter reset clears cooldowns, /autorouter update fetches the nightly pool",
+		getArgumentCompletions: (prefix) =>
+			["reset", "update"].filter((a) => a.startsWith(prefix)).map((a) => ({ value: a, label: a })),
+		handler: async (args, ctx) => {
+			const arg = args.trim();
+			if (arg === "reset") {
+				store.update((state) => Object.assign(state, emptyState()));
+				ctx.ui.notify("autorouter: cooldowns cleared", "info");
+				return;
+			}
+			if (arg === "update") {
+				const updated = await download(true);
+				startTurn();
+				ctx.ui.notify(updated ? "autorouter: fetched a newer pool" : "autorouter: pool already current, or GitHub unreachable", "info");
+				return;
+			}
+			const now = Date.now();
+			const state = store.load();
+			const { pool, source } = current();
+			const lines = pool.pool.map((entry, i) => {
+				const { provider, id } = splitKey(entry.model);
+				const model = ctx.modelRegistry.find(provider, id);
+				let status: string;
+				if (!model) status = "not in catalog";
+				else if (!ctx.modelRegistry.hasConfiguredAuth(model)) status = "no key";
+				else {
+					const at = readyAt(state, entry, now);
+					const slow = (state.slow[entry.model] ?? 0) > now ? " (slow to start lately, tried after faster models)" : "";
+					status = at <= now ? `ready${slow}` : `cooling ${formatDuration(at - now)} (${coolingReason(state, entry, now)})`;
+				}
+				return `${String(i + 1).padStart(2)}. ${entry.model}  ${status}`;
+			});
+			ctx.ui.notify([`pool: ${source}, generated ${pool.generated || "unknown"}`, ...lines].join("\n"), "info");
+		},
+	});
+}

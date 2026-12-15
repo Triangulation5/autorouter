@@ -1,0 +1,67 @@
+{
+  "name": "autorouter",
+  "version": "0.2.0",
+  "description": "Free LLM auto-router for the pi coding agent and the command line: every request goes to the best free model that is up, from a model list rebuilt nightly.",
+  "type": "module",
+  "keywords": [
+    "pi-package",
+    "pi",
+    "coding-agent",
+    "llm",
+    "router",
+    "free",
+    "nvidia-nim",
+    "openrouter",
+    "gemini",
+    "cli"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Triangulation5/autorouter.git"
+  },
+  "homepage": "https://github.com/Triangulation5/autorouter#readme",
+  "bugs": {
+    "url": "https://github.com/Triangulation5/autorouter/issues"
+  },
+  "bin": {
+    "autorouter": "dist/cli.js"
+  },
+  "exports": {
+    "./core": {
+      "types": "./dist/core.d.ts",
+      "default": "./dist/core.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src",
+    "dist",
+    "pool.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "pi": {
+    "extensions": [
+      "./src/index.ts"
+    ]
+  },
+  "engines": {
+    "node": ">=22.19"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsc -p tsconfig.build.json",
+    "prepack": "npm run build"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-ai": "*",
+    "@earendil-works/pi-coding-agent": "*"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-ai": "1.1.0",
+    "@earendil-works/pi-coding-agent": "1.1.0",
+    "@types/node": "^22.10.0",
+    "typescript": "^7.0.2"
+  }
+}
